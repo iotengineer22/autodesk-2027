@@ -87,6 +87,13 @@ Both **Seeed XIAO nRF52840 Sense** (white case) and **Seeed XIAO nRF54L15 Sense*
 | <img src="img/kumitate-matome_fast_720p_5fps.gif" alt="Hardware assembly GIF" width="430"> | <img src="img/power-on-matome_13-23s_5fps.gif" alt="Handheld tilt demo GIF" width="430"> |
 | *Battery, XIAO Sense, Round Display & clear case assembly* | *Responsive 6-axis IMU bubble & angle tracking in hand* |
 
+### Real-Time 30 Hz PC Web Bluetooth Dashboard
+
+<p align="center">
+  <img src="img/BLE-matome_en_640p_12s.gif" alt="Real-time 30Hz BLE telemetry to PC Web Bluetooth dashboard GIF" width="760"><br>
+  <em>Live 30 Hz Roll, Pitch, 2D spirit level & PDM audio waveform streaming over Chrome Web Bluetooth alongside the physical unit.</em>
+</p>
+
 ---
 
 ## Demo & Assembly Videos (YouTube 1080p)
@@ -125,22 +132,9 @@ All printable STLs, neutral STEP assemblies, native CAD files, and 2D drawings a
 
 ## System Architecture
 
-```text
-┌─────────────────────────────────────┐         BLE GATT (30Hz Notify)        ┌─────────────────────────────────────┐
-│ Seeed Studio XIAO Sense             │ ────────────────────────────────────> │ PC / Chrome Web Bluetooth Dashboard │
-│ (nRF54L15 or nRF52840 + Zephyr)     │    UUID: ...-1234-56789abcdef1        │ (web_bluetooth_demo.html)           │
-│  • LSM6DS3TR-C 6-Axis IMU           │    10B Struct: <hhBBhH                │  OR Standalone Python BLE Client    │
-│  • PDM Digital Mic (DMIC Thread)    │                                       └──────────────────┬──────────────────┘
-│  • 1.28" Round LCD (GC9A01 + LVGL9) │                                                          │ HTTP /api/matrix OR
-└─────────────────────────────────────┘                                                          │ Direct Bleak on UNO Q
-                                                                                                 v
-┌─────────────────────────────────────┐       MessagePack RPC (Router)        ┌─────────────────────────────────────┐
-│ Arduino UNO Q (STM32U585 MCU)       │ <──────────────────────────────────── │ Arduino UNO Q (Linux QRB2210)       │
-│  • Onboard 13×8 Charlieplex Matrix  │      /var/run/arduino-router.sock     │  • unoq_ble_level_sync.py           │
-│  • Onboard RGB LEDs (Red / Green)   │      set_state(0=NG, 1=OK, 2=NC)      │  • unoq_web_server.py               │
-│  • unoq_level_receiver.ino          │                                       │  • arduino-router-cli               │
-└─────────────────────────────────────┘                                       └─────────────────────────────────────┘
-```
+<p align="center">
+  <img src="img/system-architecture-schematic.png" alt="AU-Level Q System Architecture Diagram" width="840">
+</p>
 
 ### BLE Telemetry Packet Specification (`10 bytes`, Little-Endian `<hhBBhH`)
 
