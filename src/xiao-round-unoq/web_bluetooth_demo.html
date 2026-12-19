@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>XIAO-Level BLE Real-Time Telemetry Dashboard</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --card-bg: #131b2e;
+      --card-border: #23314d;
+      --accent-cyan: #38bdf8;
+      --accent-amber: #f59e0b;
+      --accent-green: #10b981;
+      --accent-red: #ef4444;
+      --accent-purple: #c084fc;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+      margin: 0;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .container {
+      width: 100%;
+      max-width: 1100px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      gap: 16px;
+      border-bottom: 1px solid var(--card-border);
+      padding-bottom: 16px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 24px;
+      color: var(--accent-cyan);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .sub {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    button {
+      background: linear-gradient(135deg, #0284c7, #38bdf8);
+      color: #041324;
+      font-size: 14px;
+      font-weight: 700;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 22px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(14, 165, 233, 0.3);
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(14, 165, 233, 0.5);
+    }
+    button.btn-secondary {
+      background: #1e293b;
+      color: var(--text);
+      border: 1px solid var(--card-border);
+      box-shadow: none;
+    }
+    button.btn-secondary:hover {
+      background: #334155;
+    }
+    button.connected {
+      background: linear-gradient(135deg, #059669, #10b981);
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.4);
+    }
+    .status-badge {
+      padding: 6px 14px;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      background: #1e293b;
+      color: var(--text-muted);
+      border: 1px solid var(--card-border);
+    }
+    .status-badge.live {
+      background: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+      border-color: #10b981;
+    }
+
+    /* Cards Grid */
+    .cards-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .card-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .card-val {
+      font-size: 30px;
+      font-weight: 800;
+      margin: 8px 0 2px;
+      font-variant-numeric: tabular-nums;
+    }
+    .card-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .card-indicator {
+      width: 100%;
+      height: 6px;
+      background: #1e293b;
+      border-radius: 3px;
+      margin-top: 10px;
+      overflow: hidden;
+    }
+    .card-indicator-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent-cyan);
+      transition: width 0.05s linear;
+    }
+    .level-badge {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-weight: 800;
+      font-size: 13px;
+      letter-spacing: 0.5px;
+      margin-top: 6px;
+    }
+    .level-badge.ok {
+      background: #10b981;
+      color: #022c22;
+      box-shadow: 0 0 16px rgba(16, 185, 129, 0.6);
+    }
+    .level-badge.tilt {
+      background: #334155;
+      color: #94a3b8;
+    }
+
+    /* Main Visualizer Area */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 860px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+
+    .vial-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    #vialCanvas {
+      width: 220px;
+      height: 220px;
+      border-radius: 50%;
+      background: #0b1120;
+      border: 2px solid #334155;
+      box-shadow: inset 0 0 20px rgba(0,0,0,0.8);
+    }
+
+    /* Graphs */
+    .graph-section {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .chart-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+    }
+    .chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .chart-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .chart-legend {
+      display: flex;
+      gap: 14px;
+      font-size: 12px;
+      font-family: monospace;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+    }
+    .chart-canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 180px;
+    }
+    canvas.telemetry-chart {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 6px;
+      background: #090e1a;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>
+          <span>⚡ XIAO-Level BLE Real-Time Telemetry</span>
+        </h1>
+        <p class="sub">Seeed Studio XIAO nRF52840 / nRF54L15 Sense + Round Display (30Hz BLE GATT Stream)</p>
+      </div>
+      <div class="header-controls">
+        <span id="hzBadge" class="status-badge">0.0 Hz (0 pkts)</span>
+        <button id="btnTare" class="btn-secondary" onclick="toggleTare()">★ ZERO TARE</button>
+        <button id="btnConnect" onclick="connectBle()">CONNECT TO XIAO</button>
+      </div>
+    </header>
+
+    <!-- Value Cards -->
+    <div class="cards-row">
+      <div class="card">
+        <div class="card-title">Roll (X-Axis Tilt)</div>
+        <div class="card-val" id="valRoll" style="color: var(--accent-cyan);">--.-°</div>
+        <div class="card-sub">±0.0° = Perfect Level</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Pitch (Y-Axis Tilt)</div>
+        <div class="card-val" id="valPitch" style="color: var(--accent-amber);">--.-°</div>
+        <div class="card-sub">±0.0° = Perfect Level</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Sound Level</div>
+        <div class="card-val" id="valSound" style="color: var(--accent-green);">--%</div>
+        <div class="card-indicator">
+          <div id="indSound" class="card-indicator-fill"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">PDM RMS & Level State</div>
+        <div class="card-val" id="valRMS" style="font-size: 22px; margin-top: 6px;">RMS: ---</div>
+        <div id="badgeLevel" class="level-badge tilt">DISCONNECTED</div>
+        <div id="unoqMatrixStatus" style="margin-top:6px; font-size:12px; font-weight:bold; color:#ef4444; padding:4px 8px; background:#1e293b; border-radius:6px; text-align:center;">UNO Q MATRIX: [ NC ]</div>
+      </div>
+    </div>
+
+    <!-- Main Visualizer Grid -->
+    <div class="main-grid">
+      <!-- Round Spirit Level Widget -->
+      <div class="vial-card">
+        <div class="card-title" style="margin-bottom: 14px;">2D Spirit Level View (Round Display)</div>
+        <canvas id="vialCanvas" width="220" height="220"></canvas>
+        <div id="vialSub" class="card-sub" style="margin-top: 12px; font-weight: 600;">STANDBY</div>
+      </div>
+
+      <!-- Graph Section -->
+      <div class="graph-section">
+        <!-- Accelerometer / Tilt Graph -->
+        <div class="chart-card">
+          <div class="chart-header">
+            <div class="chart-title">
+              <span>📈 Attitude & Tilt (Roll & Pitch) Real-Time Waveform</span>
+            </div>
+            <div class="chart-legend">
+              <div class="legend-item">
+                <span class="legend-dot" style="background: var(--accent-cyan);"></span>
+                <span>Roll: <b id="legRoll" style="color: var(--accent-cyan);">--.-°</b></span>
+              </div>
+              <div class="legend-item">
+                <span class="legend-dot" style="background: var(--accent-amber);"></span>
+                <span>Pitch: <b id="legPitch" style="color: var(--accent-amber);">--.-°</b></span>
+              </div>
+              <div class="legend-item">
+                <span class="legend-dot" style="background: rgba(16, 185, 129, 0.4);"></span>
+                <span>Level Target Band (±5.0°)</span>
+              </div>
+            </div>
+          </div>
+          <div class="chart-canvas-wrap">
+            <canvas id="accelChart" class="telemetry-chart"></canvas>
+          </div>
+        </div>
+
+        <!-- Audio Graph -->
+        <div class="chart-card">
+          <div class="chart-header">
+            <div class="chart-title">
+              <span>🎙️ Audio & Loudness (Sound % & RMS) Real-Time Waveform</span>
+            </div>
+            <div class="chart-legend">
+              <div class="legend-item">
+                <span class="legend-dot" style="background: var(--accent-green);"></span>
+                <span>Sound Level: <b id="legSound" style="color: var(--accent-green);">--%</b></span>
+              </div>
+              <div class="legend-item">
+                <span class="legend-dot" style="background: var(--accent-purple);"></span>
+                <span>Raw RMS: <b id="legRMS" style="color: var(--accent-purple);">---</b></span>
+              </div>
+              <div class="legend-item">
+                <span class="legend-dot" style="background: var(--accent-red);"></span>
+                <span>Tare Trigger Threshold (85%)</span>
+              </div>
+            </div>
+          </div>
+          <div class="chart-canvas-wrap">
+            <canvas id="audioChart" class="telemetry-chart"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SERVICE_UUID = "12345678-1234-5678-1234-56789abcdef0";
+    const CHAR_UUID    = "12345678-1234-5678-1234-56789abcdef1";
+
+    let bleDevice = null;
+    let bleChar   = null;
+
+    /* Telemetry State */
+    let curRoll = 0.0, curPitch = 0.0;
+    let curSound = 0, curIsLevel = 0, curRMS = 0, curSeq = 0;
+    let tareRoll = 0.0, tarePitch = 0.0;
+    let isTareActive = false;
+
+    /* Packet Statistics */
+    let packetCount = 0;
+    let lastPktTime = performance.now();
+    let packetRate = 0;
+    let pktTimes = [];
+
+    /* History Ring Buffers for Charts (200 points ~ 6.6 seconds at 30Hz) */
+    const BUFFER_SIZE = 200;
+    const bufRoll  = new Float32Array(BUFFER_SIZE);
+    const bufPitch = new Float32Array(BUFFER_SIZE);
+    const bufSound = new Float32Array(BUFFER_SIZE);
+    const bufRMS   = new Float32Array(BUFFER_SIZE);
+    let bufHead = 0;
+
+    /* Setup Canvases */
+    const vialCanvas  = document.getElementById("vialCanvas");
+    const vialCtx     = vialCanvas.getContext("2d");
+    const accelCanvas = document.getElementById("accelChart");
+    const accelCtx    = accelCanvas.getContext("2d");
+    const audioCanvas = document.getElementById("audioChart");
+    const audioCtx    = audioCanvas.getContext("2d");
+
+    function resizeCanvases() {
+      const dpr = window.devicePixelRatio || 1;
+      [accelCanvas, audioCanvas].forEach(c => {
+        const rect = c.parentElement.getBoundingClientRect();
+        c.width  = Math.floor(rect.width * dpr);
+        c.height = Math.floor(rect.height * dpr);
+      });
+    }
+    window.addEventListener("resize", resizeCanvases);
+    resizeCanvases();
+
+    /* BLE Connection */
+    async function connectBle() {
+      if (bleDevice && bleDevice.gatt.connected) {
+        bleDevice.gatt.disconnect();
+        return;
+      }
+
+      try {
+        const btn = document.getElementById("btnConnect");
+        btn.innerText = "SCANNING...";
+
+        bleDevice = await navigator.bluetooth.requestDevice({
+          filters: [{ name: "XIAO-Level" }],
+          optionalServices: [SERVICE_UUID]
+        });
+
+        bleDevice.addEventListener("gattserverdisconnected", onDisconnected);
+
+        btn.innerText = "CONNECTING...";
+        const server = await bleDevice.gatt.connect();
+
+        // Allow Windows BLE GATT discovery to initialize
+        await new Promise(r => setTimeout(r, 500));
+
+        let service = null;
+        for (let attempt = 1; attempt <= 3; attempt++) {
+          try {
+            if (!bleDevice.gatt.connected) {
+              console.log(`Reconnecting GATT (${attempt}/3)...`);
+              await bleDevice.gatt.connect();
+              await new Promise(r => setTimeout(r, 600));
+            }
+            service = await server.getPrimaryService(SERVICE_UUID);
+            if (service) break;
+          } catch (e) {
+            console.warn(`getPrimaryService attempt ${attempt} failed:`, e);
+            if (attempt === 3) throw e;
+            await new Promise(r => setTimeout(r, 800));
+          }
+        }
+
+        bleChar = await service.getCharacteristic(CHAR_UUID);
+        await new Promise(r => setTimeout(r, 200));
+        await bleChar.startNotifications();
+        bleChar.addEventListener("characteristicvaluechanged", handleNotify);
+        syncMatrixState('0'); // Connected: switch NC -> NG immediately
+
+        btn.innerText = "CONNECTED (DISCONNECT)";
+        btn.classList.add("connected");
+        document.getElementById("badgeLevel").className = "level-badge tilt";
+        document.getElementById("badgeLevel").innerText = "CONNECTED";
+      } catch (err) {
+        console.error("BLE Error:", err);
+        alert("Bluetooth connection failed: " + err);
+        resetUiState();
+      }
+    }
+
+    let lastMatrixState = null;
+    function syncMatrixState(state) {
+      const el = document.getElementById("unoqMatrixStatus");
+      if (el) {
+        if (state === '1') {
+          el.innerText = "UNO Q MATRIX: [ OK ]";
+          el.style.color = "#10b981";
+        } else if (state === '0') {
+          el.innerText = "UNO Q MATRIX: [ NG ]";
+          el.style.color = "#f59e0b";
+        } else {
+          el.innerText = "UNO Q MATRIX: [ NC ]";
+          el.style.color = "#ef4444";
+        }
+      }
+      if (state === lastMatrixState) return;
+      lastMatrixState = state;
+      fetch(`http://localhost:8000/api/matrix?state=${state}`)
+        .then(() => console.log(`[Matrix Sync] sent: ${state}`))
+        .catch(err => {
+          console.warn(`[Matrix Sync] server unreachable:`, err);
+          if (el) el.innerText += " (Server Offline)";
+        });
+    }
+
+    function onDisconnected() {
+      syncMatrixState('N');
+      resetUiState();
+    }
+
+    function resetUiState() {
+      const btn = document.getElementById("btnConnect");
+      btn.innerText = "CONNECT TO XIAO";
+      btn.classList.remove("connected");
+      document.getElementById("badgeLevel").className = "level-badge tilt";
+      document.getElementById("badgeLevel").innerText = "DISCONNECTED";
+      document.getElementById("hzBadge").innerText = "0.0 Hz (0 pkts)";
+      bleChar = null;
+      bleDevice = null;
+    }
+
+    function toggleTare() {
+      isTareActive = !isTareActive;
+      const btn = document.getElementById("btnTare");
+      if (isTareActive) {
+        tareRoll  = curRoll + tareRoll;
+        tarePitch = curPitch + tarePitch;
+        btn.innerText = "RESET TARE";
+        btn.style.borderColor = "#10b981";
+        btn.style.color = "#34d399";
+      } else {
+        tareRoll  = 0.0;
+        tarePitch = 0.0;
+        btn.innerText = "★ ZERO TARE";
+        btn.style.borderColor = "";
+        btn.style.color = "";
+      }
+    }
+
+    /* 30Hz Telemetry Packet Handler */
+    function handleNotify(event) {
+      const dv = event.target.value;
+      const raw_roll_x10  = dv.getInt16(0, true);
+      const raw_pitch_x10 = dv.getInt16(2, true);
+      const sound_lvl     = dv.getUint8(4);
+      const is_lvl        = dv.getUint8(5);
+      const raw_rms       = dv.getInt16(6, true);
+      const seq           = dv.getUint16(8, true);
+
+      const now = performance.now();
+      pktTimes.push(now);
+      while (pktTimes.length > 0 && pktTimes[0] < now - 1000) {
+        pktTimes.shift();
+      }
+      packetRate = pktTimes.length;
+      packetCount++;
+
+      /* Effective angles taking Tare into account */
+      const baseRoll  = raw_roll_x10 / 10.0;
+      const basePitch = raw_pitch_x10 / 10.0;
+
+      curRoll    = baseRoll - tareRoll;
+      curPitch   = basePitch - tarePitch;
+      curSound   = sound_lvl;
+      curIsLevel = (Math.abs(curRoll) <= 5.0 && Math.abs(curPitch) <= 5.0) ? 1 : is_lvl;
+      curRMS     = raw_rms;
+      curSeq     = seq;
+
+      // Sync with Arduino UNO Q LED Matrix (1: OK, 0: OFF)
+      syncMatrixState(curIsLevel === 1 ? '1' : '0');
+
+      /* Push into rolling buffers */
+      bufRoll[bufHead]  = curRoll;
+      bufPitch[bufHead] = curPitch;
+      bufSound[bufHead] = curSound;
+      bufRMS[bufHead]   = curRMS;
+      bufHead = (bufHead + 1) % BUFFER_SIZE;
+
+      /* Update HUD Readouts */
+      const sRoll  = (curRoll >= 0 ? "+" : "") + curRoll.toFixed(1) + "°";
+      const sPitch = (curPitch >= 0 ? "+" : "") + curPitch.toFixed(1) + "°";
+
+      document.getElementById("valRoll").innerText  = sRoll;
+      document.getElementById("valPitch").innerText = sPitch;
+      document.getElementById("valSound").innerText = curSound + "%";
+      document.getElementById("indSound").style.width = curSound + "%";
+      document.getElementById("valRMS").innerText   = `RMS: ${curRMS} (#${seq})`;
+
+      document.getElementById("legRoll").innerText  = sRoll;
+      document.getElementById("legPitch").innerText = sPitch;
+      document.getElementById("legSound").innerText = curSound + "%";
+      document.getElementById("legRMS").innerText   = curRMS;
+
+      document.getElementById("hzBadge").innerText  = `${packetRate} Hz (#${packetCount})`;
+
+      const badge = document.getElementById("badgeLevel");
+      const vialSub = document.getElementById("vialSub");
+      if (curIsLevel === 1) {
+        badge.className = "level-badge ok";
+        badge.innerText = "★ LEVEL OK ★";
+        vialSub.innerText = "★ PERFECT LEVEL ★";
+        vialSub.style.color = "#34d399";
+      } else {
+        badge.className = "level-badge tilt";
+        badge.innerText = "TILTED";
+        vialSub.innerText = "TILT DETECTED";
+        vialSub.style.color = "#94a3b8";
+      }
+    }
+
+    /* 60fps Render Loop */
+    function renderLoop() {
+      requestAnimationFrame(renderLoop);
+
+      drawVial();
+      drawAccelChart();
+      drawAudioChart();
+    }
+    requestAnimationFrame(renderLoop);
+
+    /* 1. Draw 2D Vial Bubble Level */
+    function drawVial() {
+      const w = vialCanvas.width;
+      const h = vialCanvas.height;
+      const cx = w / 2;
+      const cy = h / 2;
+      const maxR = w * 0.42;
+
+      vialCtx.clearRect(0, 0, w, h);
+
+      // Outer rings
+      vialCtx.strokeStyle = "#1e293b";
+      vialCtx.lineWidth = 1.5;
+      vialCtx.beginPath();
+      vialCtx.arc(cx, cy, maxR, 0, Math.PI * 2);
+      vialCtx.stroke();
+
+      vialCtx.beginPath();
+      vialCtx.arc(cx, cy, maxR * 0.5, 0, Math.PI * 2);
+      vialCtx.stroke();
+
+      // Crosshairs
+      vialCtx.strokeStyle = "#24324c";
+      vialCtx.beginPath();
+      vialCtx.moveTo(cx - maxR, cy);
+      vialCtx.lineTo(cx + maxR, cy);
+      vialCtx.moveTo(cx, cy - maxR);
+      vialCtx.lineTo(cx, cy + maxR);
+      vialCtx.stroke();
+
+      // Center Bullseye Target Box
+      const targetW = 28;
+      const targetH = 16;
+      vialCtx.strokeStyle = curIsLevel ? "#10b981" : "#475569";
+      vialCtx.lineWidth = 2;
+      vialCtx.strokeRect(cx - targetW/2, cy - targetH/2, targetW, targetH);
+
+      // Bubble position (clamped)
+      // Bubble moves opposite to tilt
+      const scale = 2.4; // pixels per degree
+      let bx = -curRoll * scale;
+      let by = -curPitch * scale;
+      const dist = Math.hypot(bx, by);
+      const clampR = maxR - 16;
+      if (dist > clampR) {
+        bx = (bx / dist) * clampR;
+        by = (by / dist) * clampR;
+      }
+
+      // Draw Oval Bubble
+      vialCtx.save();
+      vialCtx.translate(cx + bx, cy + by);
+      vialCtx.fillStyle   = curIsLevel ? "rgba(16, 185, 129, 0.45)" : "rgba(56, 189, 248, 0.45)";
+      vialCtx.strokeStyle = curIsLevel ? "#34d399" : "#38bdf8";
+      vialCtx.lineWidth   = 2.5;
+
+      vialCtx.beginPath();
+      vialCtx.ellipse(0, 0, 18, 12, 0, 0, Math.PI * 2);
+      vialCtx.fill();
+      vialCtx.stroke();
+
+      // Bubble specular highlight
+      vialCtx.fillStyle = "rgba(255, 255, 255, 0.6)";
+      vialCtx.beginPath();
+      vialCtx.ellipse(-4, -3, 6, 3, -0.2, 0, Math.PI * 2);
+      vialCtx.fill();
+      vialCtx.restore();
+    }
+
+    /* 2. Draw Accelerometer Real-Time Chart */
+    function drawAccelChart() {
+      const w = accelCanvas.width;
+      const h = accelCanvas.height;
+      if (w === 0 || h === 0) return;
+
+      accelCtx.clearRect(0, 0, w, h);
+
+      const dpr = window.devicePixelRatio || 1;
+      const padLeft = 40 * dpr;
+      const padRight = 15 * dpr;
+      const padTop = 15 * dpr;
+      const padBottom = 20 * dpr;
+      const plotW = w - padLeft - padRight;
+      const plotH = h - padTop - padBottom;
+
+      // Range: ±30 degrees
+      const minDeg = -30.0;
+      const maxDeg =  30.0;
+      const degRange = maxDeg - minDeg;
+
+      function toY(deg) {
+        const norm = (deg - minDeg) / degRange;
+        return padTop + plotH * (1.0 - norm);
+      }
+
+      // Draw Gridlines & Labels
+      accelCtx.font = `${10 * dpr}px monospace`;
+      accelCtx.textAlign = "right";
+      accelCtx.textBaseline = "middle";
+
+      const gridSteps = [-20, -10, 0, 10, 20];
+      gridSteps.forEach(val => {
+        const y = toY(val);
+        accelCtx.strokeStyle = (val === 0) ? "#334155" : "#1a2436";
+        accelCtx.lineWidth = (val === 0) ? 1.5 : 1.0;
+        accelCtx.beginPath();
+        accelCtx.moveTo(padLeft, y);
+        accelCtx.lineTo(padLeft + plotW, y);
+        accelCtx.stroke();
+
+        accelCtx.fillStyle = (val === 0) ? "#94a3b8" : "#475569";
+        accelCtx.fillText((val > 0 ? "+" : "") + val + "°", padLeft - 6 * dpr, y);
+      });
+
+      // Target Level Zone Band (±5.0°)
+      const yLvlTop = toY(5.0);
+      const yLvlBtm = toY(-5.0);
+      accelCtx.fillStyle = "rgba(16, 185, 129, 0.08)";
+      accelCtx.fillRect(padLeft, yLvlTop, plotW, yLvlBtm - yLvlTop);
+      accelCtx.strokeStyle = "rgba(16, 185, 129, 0.25)";
+      accelCtx.strokeRect(padLeft, yLvlTop, plotW, yLvlBtm - yLvlTop);
+
+      // Plot Series (Roll and Pitch)
+      function plotSeries(buffer, strokeColor) {
+        accelCtx.strokeStyle = strokeColor;
+        accelCtx.lineWidth = 2.0 * dpr;
+        accelCtx.beginPath();
+
+        for (let i = 0; i < BUFFER_SIZE; i++) {
+          const idx = (bufHead + i) % BUFFER_SIZE;
+          const val = Math.max(minDeg, Math.min(maxDeg, buffer[idx]));
+          const x = padLeft + (i / (BUFFER_SIZE - 1)) * plotW;
+          const y = toY(val);
+
+          if (i === 0) {
+            accelCtx.moveTo(x, y);
+          } else {
+            accelCtx.lineTo(x, y);
+          }
+        }
+        accelCtx.stroke();
+      }
+
+      plotSeries(bufRoll, "#38bdf8");
+      plotSeries(bufPitch, "#f59e0b");
+    }
+
+    /* 3. Draw Audio Real-Time Chart */
+    function drawAudioChart() {
+      const w = audioCanvas.width;
+      const h = audioCanvas.height;
+      if (w === 0 || h === 0) return;
+
+      audioCtx.clearRect(0, 0, w, h);
+
+      const dpr = window.devicePixelRatio || 1;
+      const padLeft = 40 * dpr;
+      const padRight = 50 * dpr; // Right axis for RMS
+      const padTop = 15 * dpr;
+      const padBottom = 20 * dpr;
+      const plotW = w - padLeft - padRight;
+      const plotH = h - padTop - padBottom;
+
+      // Left Axis: Sound 0 - 100%
+      function toYSound(pct) {
+        return padTop + plotH * (1.0 - (pct / 100.0));
+      }
+
+      // Right Axis: RMS 0 - 2000
+      const maxRMS = 1500;
+      function toYRMS(rms) {
+        const norm = Math.max(0, Math.min(maxRMS, rms)) / maxRMS;
+        return padTop + plotH * (1.0 - norm);
+      }
+
+      // Gridlines (Sound %: 25%, 50%, 75%, 100%)
+      audioCtx.font = `${10 * dpr}px monospace`;
+      [0, 25, 50, 75, 100].forEach(val => {
+        const y = toYSound(val);
+        audioCtx.strokeStyle = "#1a2436";
+        audioCtx.lineWidth = 1.0;
+        audioCtx.beginPath();
+        audioCtx.moveTo(padLeft, y);
+        audioCtx.lineTo(padLeft + plotW, y);
+        audioCtx.stroke();
+
+        // Left label (Sound %)
+        audioCtx.textAlign = "right";
+        audioCtx.textBaseline = "middle";
+        audioCtx.fillStyle = "#475569";
+        audioCtx.fillText(val + "%", padLeft - 6 * dpr, y);
+
+        // Right label (RMS)
+        audioCtx.textAlign = "left";
+        const rmsLabel = Math.round((val / 100) * maxRMS);
+        audioCtx.fillStyle = "rgba(192, 132, 252, 0.4)";
+        audioCtx.fillText(rmsLabel, padLeft + plotW + 6 * dpr, y);
+      });
+
+      // Tare Trigger line (85% sound level)
+      const yTare = toYSound(85);
+      audioCtx.strokeStyle = "rgba(239, 68, 68, 0.5)";
+      audioCtx.setLineDash([4 * dpr, 4 * dpr]);
+      audioCtx.beginPath();
+      audioCtx.moveTo(padLeft, yTare);
+      audioCtx.lineTo(padLeft + plotW, yTare);
+      audioCtx.stroke();
+      audioCtx.setLineDash([]);
+
+      // 1. Plot Sound Level Area Fill & Line
+      const grad = audioCtx.createLinearGradient(0, padTop, 0, padTop + plotH);
+      grad.addColorStop(0, "rgba(16, 185, 129, 0.35)");
+      grad.addColorStop(1, "rgba(16, 185, 129, 0.0)");
+
+      audioCtx.fillStyle = grad;
+      audioCtx.beginPath();
+      audioCtx.moveTo(padLeft, padTop + plotH);
+
+      for (let i = 0; i < BUFFER_SIZE; i++) {
+        const idx = (bufHead + i) % BUFFER_SIZE;
+        const x = padLeft + (i / (BUFFER_SIZE - 1)) * plotW;
+        const y = toYSound(bufSound[idx]);
+        audioCtx.lineTo(x, y);
+      }
+      audioCtx.lineTo(padLeft + plotW, padTop + plotH);
+      audioCtx.closePath();
+      audioCtx.fill();
+
+      // Sound Line
+      audioCtx.strokeStyle = "#10b981";
+      audioCtx.lineWidth = 2.0 * dpr;
+      audioCtx.beginPath();
+      for (let i = 0; i < BUFFER_SIZE; i++) {
+        const idx = (bufHead + i) % BUFFER_SIZE;
+        const x = padLeft + (i / (BUFFER_SIZE - 1)) * plotW;
+        const y = toYSound(bufSound[idx]);
+        if (i === 0) audioCtx.moveTo(x, y);
+        else audioCtx.lineTo(x, y);
+      }
+      audioCtx.stroke();
+
+      // 2. Plot RMS Overlay Line
+      audioCtx.strokeStyle = "rgba(192, 132, 252, 0.85)";
+      audioCtx.lineWidth = 1.5 * dpr;
+      audioCtx.beginPath();
+      for (let i = 0; i < BUFFER_SIZE; i++) {
+        const idx = (bufHead + i) % BUFFER_SIZE;
+        const x = padLeft + (i / (BUFFER_SIZE - 1)) * plotW;
+        const y = toYRMS(bufRMS[idx]);
+        if (i === 0) audioCtx.moveTo(x, y);
+        else audioCtx.lineTo(x, y);
+      }
+      audioCtx.stroke();
+    }
+  </script>
+</body>
+</html>

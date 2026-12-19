@@ -1,0 +1,62 @@
+/*
+ * Devicetree overlay for Seeed XIAO nRF54L15 Sense + XIAO Round Display
+ * Neon Bullseye Fluid Inclinometer + Audio Hybrid
+ */
+
+/ {
+	chosen {
+		/* Use GC9A01 as display */
+		zephyr,display = &gc9a01_xiao_round_display;
+		/* Disable touch to avoid missing GPIOTE conflict on Port 2 (D7) */
+		/delete-property/ zephyr,touch;
+	};
+
+	/* Backlight GPIO control for D6 (P2.08) */
+	leds {
+		compatible = "gpio-leds";
+		disp_backlight: disp_backlight {
+			gpios = <&gpio2 8 GPIO_ACTIVE_HIGH>;
+			label = "Display Backlight";
+		};
+	};
+
+	aliases {
+		backlight = &disp_backlight;
+	};
+};
+
+/* GC9A01 SPI configuration */
+&gc9a01_xiao_round_display {
+	mipi-max-frequency = <8000000>;
+};
+
+&pdm20 {
+	queue-size = <16>;
+};
+
+/* Disable touch controller driver to avoid gpio2 interrupt limitation */
+&chsc6x_xiao_round_display {
+	status = "disabled";
+};
+
+/* Disable SD card and RTC if not needed, speeding up boot */
+&sdhc_xiao_round_display {
+	status = "disabled";
+};
+
+&pcf8563_xiao_round_display {
+	status = "disabled";
+};
+
+/* Clocks for Bluetooth Controller */
+&clock {
+	status = "okay";
+};
+
+&xo {
+	status = "okay";
+};
+
+&lfclk {
+	status = "okay";
+};
