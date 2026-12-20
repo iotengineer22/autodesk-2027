@@ -241,13 +241,9 @@ Open Chrome and visit `http://localhost:8000/web_bluetooth_demo.html`, click **`
 
 ## Acknowledgments
 
-Special thanks to the organizations and communities that made **AU-Level Q** possible:
-
-- **Autodesk** — For hosting the *Build the Autodesk University 2027 Product* challenge and providing **Autodesk Fusion** for parametric CAD, assembly verification, and 2D mechanical drawings.
-- **Arduino & Qualcomm** — For the dual-brain **Arduino UNO Q** (Qualcomm QRB2210 + STM32U585) platform bridging Linux BLE services with real-time 13×8 LED Matrix feedback.
-- **PCBWay** — For supporting makers with precision **clear SLA resin 3D printing**, PCBA, and scalable 750-unit manufacturing options.
-- **Hackster.io** — For organizing the competition and fostering the global open-source hardware community.
-- **Seeed Studio, Zephyr RTOS & LVGL** — For the open embedded hardware and software ecosystem powering the clip-on sensor nodes.
+Special thanks to **Autodesk**, **Arduino**, **Qualcomm**, **PCBWay**, and **Hackster.io** for hosting the *Build the Autodesk University 2027 Product* challenge and supporting makers worldwide.  
+This project was made possible through **Autodesk Fusion**, the dual-brain **Arduino UNO Q** platform, and **PCBWay**'s precision 3D printing and manufacturing ecosystem.  
+We also thank the **Seeed Studio**, **Zephyr RTOS**, and **LVGL** open-source communities for the hardware and software tools that brought **AU-Level Q** to life.
 
 ---
 
