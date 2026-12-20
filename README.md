@@ -91,7 +91,7 @@ Both **Seeed XIAO nRF52840 Sense** (white case) and **Seeed XIAO nRF54L15 Sense*
 
 <p align="center">
   <img src="img/BLE-matome_en_640p_12s.gif" alt="Real-time 30Hz BLE telemetry to PC Web Bluetooth dashboard GIF" width="760"><br>
-  <em>Live 30 Hz Roll, Pitch, 2D spirit level & PDM audio waveform streaming over Chrome Web Bluetooth alongside the physical unit.</em>
+  <em>Live 30 Hz Roll, Pitch, 2D spirit level & PDM audio waveform streaming over Chrome Web Bluetooth alongside the physical unit. You can also connect an HDMI display directly to the Arduino UNO Q (Linux QRB2210) to run and view this exact same dashboard standalone—no PC required.</em>
 </p>
 
 ---
